@@ -725,6 +725,23 @@ await pool.query(`
   ON booking_blocks (student_no, blocked_week_key);
 `);
 
+    // Store who was blocked (the booking row is deleted on cancel, so keep the name here)
+    await pool.query(`ALTER TABLE booking_blocks ADD COLUMN IF NOT EXISTS student_name TEXT;`);
+    await pool.query(`ALTER TABLE booking_blocks ADD COLUMN IF NOT EXISTS student_email TEXT;`);
+    // Backfill older blocks from any booking the student still has
+    await pool.query(`
+      UPDATE booking_blocks bb
+      SET student_name = b.name, student_email = b.email
+      FROM (
+        SELECT DISTINCT ON (UPPER(REGEXP_REPLACE(student_no, '\\s+', '', 'g')))
+               UPPER(REGEXP_REPLACE(student_no, '\\s+', '', 'g')) AS sn, name, email
+        FROM bookings
+        WHERE student_no IS NOT NULL
+        ORDER BY UPPER(REGEXP_REPLACE(student_no, '\\s+', '', 'g')), booked_at DESC
+      ) b
+      WHERE bb.student_name IS NULL AND b.sn = UPPER(REGEXP_REPLACE(bb.student_no, '\\s+', '', 'g'));
+    `);
+
     console.log("DB ready: bookings table ok");
   } catch (err) {
     console.error("DB init failed:", err);
@@ -916,10 +933,10 @@ app.post("/api/manage/cancel", async (req, res) => {
     const blockedWeekKey = nextIsoWeekKeyFromSlot(b.slot);
     if (blockedWeekKey) {
     await pool.query(
-      `INSERT INTO booking_blocks (student_no, blocked_week_key, reason)
-       VALUES ($1, $2, 'cancel_penalty')
+      `INSERT INTO booking_blocks (student_no, blocked_week_key, reason, student_name, student_email)
+       VALUES ($1, $2, 'cancel_penalty', $3, $4)
        ON CONFLICT (student_no, blocked_week_key) DO NOTHING`,
-      [normStudentNo(b.student_no), blockedWeekKey]
+      [normStudentNo(b.student_no), blockedWeekKey, b.name || null, b.email || null]
     );
     }
     }
@@ -1199,10 +1216,10 @@ if (b.student_no) {
   const blockedWeekKey = nextIsoWeekKeyFromSlot(b.slot);
   if (blockedWeekKey) {
     await pool.query(
-      `INSERT INTO booking_blocks (student_no, blocked_week_key, reason)
-       VALUES ($1, $2, 'missed_appointment')
+      `INSERT INTO booking_blocks (student_no, blocked_week_key, reason, student_name, student_email)
+       VALUES ($1, $2, 'missed_appointment', $3, $4)
        ON CONFLICT (student_no, blocked_week_key) DO NOTHING`,
-      [normStudentNo(b.student_no), blockedWeekKey]
+      [normStudentNo(b.student_no), blockedWeekKey, b.name || null, b.email || null]
     );
   }
 }
@@ -1233,9 +1250,16 @@ if (b.student_no) {
 app.get("/api/admin/blocks", requireAdmin, async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, student_no, blocked_week_key, reason, created_at
-       FROM booking_blocks
-       ORDER BY created_at DESC
+      `SELECT bb.id, bb.student_no, bb.blocked_week_key, bb.reason, bb.created_at,
+              COALESCE(bb.student_name, lb.name) AS name,
+              COALESCE(bb.student_email, lb.email) AS email
+       FROM booking_blocks bb
+       LEFT JOIN LATERAL (
+         SELECT name, email FROM bookings b
+         WHERE UPPER(REGEXP_REPLACE(b.student_no, '\\s+', '', 'g')) = UPPER(REGEXP_REPLACE(bb.student_no, '\\s+', '', 'g'))
+         ORDER BY b.booked_at DESC LIMIT 1
+       ) lb ON TRUE
+       ORDER BY bb.created_at DESC
        LIMIT 500`
     );
     return res.json({ ok: true, blocks: rows });

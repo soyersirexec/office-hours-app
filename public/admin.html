@@ -4,289 +4,399 @@
   <link rel="icon" type="image/png" href="/favicon.png" />
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
-  <title>Admin Panel</title>
-  <link rel="stylesheet" href="/styles.css"/>
+  <title>Speaking Center · Admin</title>
   <style>
-    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:#0b1220;color:#e5e7eb}
-    .wrap{max-width:1100px;margin:24px auto;padding:0 16px}
-    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-    .card{background:#111a2e;border:1px solid rgba(255,255,255,.10);border-radius:14px;box-shadow:0 18px 60px rgba(0,0,0,.35)}
-    .pad{padding:16px}
-    button{background:#24314f;color:#e5e7eb;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:9px 12px;cursor:pointer}
-    button:disabled{opacity:.55;cursor:not-allowed}
-    table{width:100%;border-collapse:collapse}
-    th,td{padding:10px;border-bottom:1px solid rgba(255,255,255,.10);text-align:left;font-size:14px}
-    th{color:#cbd5e1;font-weight:600}
-    .muted{color:#9ca3af}
-    .right{display:flex;gap:10px;align-items:center}
-    .toast{margin-top:10px;color:#fca5a5;white-space:pre-wrap}
-    .ok{color:#86efac}
+    :root{
+      --bg:#f4f6fb; --surface:#fff; --text:#0f172a; --muted:#64748b; --line:#e5e9f2;
+      --brand:#4f46e5; --brand-soft:#eef2ff; --danger:#dc2626; --danger-soft:#fef2f2;
+      --ok:#16a34a; --ok-soft:#f0fdf4; --warn:#b45309; --warn-soft:#fffbeb;
+      --shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.05);
+    }
+    @media (prefers-color-scheme: dark){
+      :root{
+        --bg:#0b1020; --surface:#121a2f; --text:#e8ecf6; --muted:#93a0bb; --line:#23304d;
+        --brand:#818cf8; --brand-soft:#1e2447; --danger:#f87171; --danger-soft:#2b1620;
+        --ok:#4ade80; --ok-soft:#10261a; --warn:#fbbf24; --warn-soft:#2a2210;
+        --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+      }
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+    .wrap{max-width:1120px;margin:0 auto;padding:24px 16px 64px}
+
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+    h1{font-size:22px;margin:0;letter-spacing:-.01em}
+    .sub{color:var(--muted);font-size:13px;margin-top:2px}
+    .actions{display:flex;gap:8px}
+
+    button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:8px 14px;font-weight:600;transition:background .15s,border-color .15s}
+    button:hover{border-color:var(--brand)}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+    button.danger{color:var(--danger);border-color:transparent;background:var(--danger-soft);padding:6px 11px;font-size:13px}
+    button.danger:hover{border-color:var(--danger)}
+    button.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+    :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+    .stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+    .stat b{display:block;font-size:26px;letter-spacing:-.02em}
+    .stat span{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+
+    .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+    .tab{border:0;background:none;border-radius:0;padding:10px 14px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+    .tab[aria-selected="true"]{color:var(--brand);border-bottom-color:var(--brand)}
+    .tab .pill{margin-left:6px}
+    .pill{display:inline-block;background:var(--brand-soft);color:var(--brand);border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+
+    .toolbar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+    input[type=search]{flex:1;min-width:200px;font:inherit;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+
+    .group{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+    .group > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 16px;font-weight:700}
+    .group > summary::-webkit-details-marker{display:none}
+    .group > summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+    .group[open] > summary::before{transform:rotate(90deg)}
+    .group .range{color:var(--muted);font-weight:500;font-size:13px}
+    .group.current{border-color:var(--brand)}
+    .group.current > summary{background:var(--brand-soft)}
+
+    table{width:100%;border-collapse:collapse;table-layout:fixed}
+    th:nth-child(1),td:nth-child(1){width:34%} th:last-child,td:last-child{width:110px}
+    td{overflow-wrap:anywhere}
+    th,td{padding:11px 16px;text-align:left;border-top:1px solid var(--line);vertical-align:middle}
+    th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+    td.right,th.right{text-align:right}
+    .when b{display:block}
+    .when span{color:var(--muted);font-size:12px}
+    .who b{display:block}
+    .who span{color:var(--muted);font-size:12px}
+    .tag{display:inline-block;border-radius:6px;padding:2px 8px;font-size:12px;font-weight:700}
+    .tag.today{background:var(--ok-soft);color:var(--ok)}
+    .tag.soon{background:var(--warn-soft);color:var(--warn)}
+    .tag.cancel_penalty,.tag.missed_appointment{background:var(--danger-soft);color:var(--danger)}
+    tr.past td{opacity:.6}
+    .empty{padding:28px 16px;text-align:center;color:var(--muted)}
+
+    #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;transition:all .2s;z-index:10}
+    #toast.show{opacity:1;transform:translateX(-50%)}
+    #toast.err{background:var(--danger);color:#fff}
+
+    @media (max-width:720px){
+      thead{display:none}
+      table,tbody,tr,td{display:block;width:100%}
+      th:nth-child(1),td:nth-child(1),th:last-child,td:last-child{width:100%}
+      tr{padding:10px 16px;border-top:1px solid var(--line)}
+      td{border:0;padding:3px 0}
+      td.right{text-align:left;padding-top:8px}
+      td[data-label]::before{content:attr(data-label) " · ";color:var(--muted);font-size:12px}
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="top">
-      <div>
-        <h2 style="margin:0">Admin</h2>
-        <div class="muted" id="status">Loading…</div>
-      </div>
-      <div class="right">
-        <button id="refreshBtn">Refresh</button>
-        <button id="logoutBtn">Logout</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="pad">
-        <div id="msg" class="toast"></div>
-        <table>
-          <thead>
-            <tr>
-              <th>Slot</th>
-              <th>Name</th>
-              <th>Student No</th>
-              <th>Email</th>
-              <th>Booked At</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody id="rows">
-            <tr><td colspan="6" class="muted">Loading…</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <!-- Blocked Students -->
-<section class="mt-8 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-  <div class="flex items-center justify-between gap-4">
+<div class="wrap">
+  <header>
     <div>
-      <h2 class="text-base font-semibold text-gray-900">Blocked students (Cancel penalty)</h2>
-      <p class="mt-1 text-sm text-gray-500">Students blocked from booking for the shown week.</p>
+      <h1>Speaking Center</h1>
+      <div class="sub" id="status">Loading…</div>
     </div>
+    <div class="actions">
+      <button id="refreshBtn" class="primary" type="button">Refresh</button>
+      <button id="logoutBtn" type="button">Log out</button>
+    </div>
+  </header>
 
-    <button
-      id="refreshBlocksBtn"
-      class="px-4 py-2 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-800 transition"
-      type="button"
-    >
-      Refresh
-    </button>
+  <section class="stats" aria-label="Summary">
+    <div class="stat"><b id="stToday">–</b><span>Today</span></div>
+    <div class="stat"><b id="stWeek">–</b><span>This week</span></div>
+    <div class="stat"><b id="stNext">–</b><span>Next week</span></div>
+    <div class="stat"><b id="stBlocks">–</b><span>Active blocks</span></div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tabBookings" aria-selected="true" type="button">Bookings <span class="pill" id="cntBookings">0</span></button>
+    <button class="tab" role="tab" id="tabBlocks" aria-selected="false" type="button">Blocked students <span class="pill" id="cntBlocks">0</span></button>
   </div>
 
-  <div class="mt-4 overflow-x-auto">
-    <table class="min-w-full text-sm">
-      <thead class="text-left text-gray-500">
-        <tr class="border-b">
-          <th class="py-2 pr-4">Student No</th>
-          <th class="py-2 pr-4">Blocked week</th>
-          <th class="py-2 pr-4">Reason</th>
-          <th class="py-2 pr-4">Created</th>
-          <th class="py-2">Action</th>
-        </tr>
-      </thead>
-      <tbody id="blocksTbody" class="text-gray-800">
-        <tr><td class="py-3 text-gray-500" colspan="5">Loading…</td></tr>
-      </tbody>
-    </table>
+  <!-- Bookings -->
+  <div id="paneBookings">
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search name, student no, email or date…" aria-label="Search bookings">
+    </div>
+    <div id="groups"></div>
   </div>
 
-  <p id="blocksMsg" class="mt-3 text-xs text-gray-500"></p>
-</section>
+  <!-- Blocks -->
+  <div id="paneBlocks" hidden>
+    <div class="toolbar">
+      <input type="search" id="qb" placeholder="Search name or student no…" aria-label="Search blocked students">
+    </div>
+    <div class="group" style="overflow-x:auto">
+      <table>
+        <thead><tr>
+          <th>Student</th><th>Blocked week</th><th>Reason</th><th>Created</th><th class="right"></th>
+        </tr></thead>
+        <tbody id="blocksBody"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+      </table>
+    </div>
   </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
+const $ = (id) => document.getElementById(id);
+let bookings = [];
+let blocks = [];
 
-const rows = document.getElementById('rows');
-const statusEl = document.getElementById('status');
-const msgEl = document.getElementById('msg');
-const refreshBtn = document.getElementById('refreshBtn');
-const logoutBtn = document.getElementById('logoutBtn');
-
-function showMsg(text, ok=false){
-  msgEl.textContent = text || '';
-  msgEl.className = 'toast ' + (ok ? 'ok' : '');
+function escapeHtml(s){
+  return String(s ?? "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function toast(msg, isErr){
+  const t = $("toast");
+  t.textContent = msg; t.className = "show" + (isErr ? " err" : "");
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.className = "", 2600);
 }
 
+/* ---------- Date helpers (all in Istanbul time, UTC+3) ---------- */
+const DAY = 86400000;
+function istanbulToday(){
+  const t = new Date(Date.now() + 3*3600*1000);
+  return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate());
+}
+// slot "YYYY-MM-DD-HH-MM" -> { day: UTC-midnight ms of that date, time: "HH:MM", ms: epoch }
+function parseSlot(slot){
+  const m = /^(\d{4})-(\d{2})-(\d{2})-(\d{2})-(\d{2})$/.exec(String(slot || ""));
+  if(!m) return null;
+  const [, y, mo, d, h, mi] = m.map(Number);
+  return { day: Date.UTC(y, mo-1, d), time: `${m[4]}:${m[5]}`, ms: Date.UTC(y, mo-1, d, h-3, mi) };
+}
+function mondayOf(dayMs){
+  const dow = (new Date(dayMs).getUTCDay() + 6) % 7; // Mon=0
+  return dayMs - dow * DAY;
+}
+function isoWeekKey(dayMs){
+  const d = new Date(dayMs);
+  const wd = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - wd);
+  const y = d.getUTCFullYear();
+  const wk = Math.ceil((((d - Date.UTC(y,0,1)) / DAY) + 1) / 7);
+  return `${y}-W${String(wk).padStart(2,"0")}`;
+}
+const fmtDay = (ms) => new Date(ms).toLocaleDateString("en-GB", { weekday:"long", day:"numeric", month:"short", timeZone:"UTC" });
+const fmtShort = (ms) => new Date(ms).toLocaleDateString("en-GB", { day:"numeric", month:"short", timeZone:"UTC" });
+
+/* ---------- Auth ---------- */
 async function ensureAuth(){
-  const r = await fetch('/api/admin/me', { credentials:'include', cache:'no-store' });
-  if(!r.ok){
-    window.location.href = '/admin-login';
-    return false;
-  }
+  const r = await fetch("/api/admin/me", { credentials:"include", cache:"no-store" });
+  if(!r.ok){ location.href = "/admin-login"; return false; }
   return true;
 }
 
-async function load(){
-  showMsg('');
-  statusEl.textContent = 'Loading…';
-  rows.innerHTML = '<tr><td colspan="6" class="muted">Loading…</td></tr>';
-
-  const ok = await ensureAuth();
-  if(!ok) return;
-
-  try{
-    const r = await fetch('/api/admin/bookings', { credentials:'include', cache:'no-store' });
-    const text = await r.text();
-    let data = [];
-    try{ data = JSON.parse(text); } catch { throw new Error('Bad JSON'); }
-    if(!r.ok){
-      showMsg(data.error || ('HTTP ' + r.status));
-      statusEl.textContent = 'Error';
-      return;
-    }
-
-    data.sort((a,b)=> String(a.slot).localeCompare(String(b.slot)));
-    statusEl.textContent = data.length + ' booking(s)';
-    if(data.length === 0){
-      rows.innerHTML = '<tr><td colspan="6" class="muted">No bookings yet.</td></tr>';
-      return;
-    }
-
-    rows.innerHTML = data.map(r => `
-      <tr>
-        <td>${escapeHtml(r.slot)}</td>
-        <td>${escapeHtml(r.name || '')}</td>
-        <td>${escapeHtml(r.student_no || '')}</td>
-        <td>${escapeHtml(r.email || '')}</td>
-        <td class="muted">${escapeHtml(r.booked_at ? new Date(r.booked_at).toLocaleString() : '')}</td>
-        <td><button data-slot="${escapeAttr(r.slot)}">Cancel</button></td>
-      </tr>
-    `).join('');
-
-    rows.querySelectorAll('button[data-slot]').forEach(btn=>{
-      btn.addEventListener('click', ()=> cancel(btn.getAttribute('data-slot'), btn));
-    });
-  }catch(err){
-    showMsg('Load failed: ' + (err?.message || String(err)));
-    statusEl.textContent = 'Error';
-  }
+/* ---------- Bookings ---------- */
+async function loadBookings(){
+  const r = await fetch("/api/admin/bookings", { credentials:"include", cache:"no-store" });
+  if(r.status === 401){ location.href = "/admin-login"; return; }
+  if(!r.ok) throw new Error("bookings HTTP " + r.status);
+  bookings = (await r.json()).map(b => ({ ...b, _p: parseSlot(b.slot) })).filter(b => b._p);
+  bookings.sort((a, b) => a._p.ms - b._p.ms);
 }
 
-async function cancel(slot, btn){
-  if(!confirm('Cancel booking for:\n' + slot + '\n\nAre you sure?')) return;
+function buildGroups(list){
+  const today = istanbulToday();
+  const thisMon = mondayOf(today);
+  const nextMon = thisMon + 7*DAY;
+  const afterNext = thisMon + 14*DAY;
+
+  const groups = [
+    { key:"week",  title:"This week",  range:`${fmtShort(thisMon)} – ${fmtShort(thisMon+6*DAY)}`, open:true,  current:true, items:[] },
+    { key:"next",  title:"Next week",  range:`${fmtShort(nextMon)} – ${fmtShort(nextMon+6*DAY)}`, open:true,  items:[] },
+    { key:"later", title:"Later",      range:"", open:true, items:[] },
+    { key:"past",  title:"Earlier",    range:"Past weeks", open:false, items:[] },
+  ];
+  for(const b of list){
+    const d = b._p.day;
+    if(d < thisMon) groups[3].items.push(b);
+    else if(d < nextMon) groups[0].items.push(b);
+    else if(d < afterNext) groups[1].items.push(b);
+    else groups[2].items.push(b);
+  }
+  groups[3].items.reverse(); // most recent past first
+  return groups;
+}
+
+function bookingRow(b){
+  const today = istanbulToday();
+  const p = b._p;
+  const isPast = p.ms < Date.now();
+  let tag = "";
+  if(p.day === today) tag = `<span class="tag today">Today</span>`;
+  else if(p.day === today + DAY) tag = `<span class="tag soon">Tomorrow</span>`;
+  return `<tr class="${isPast ? "past" : ""}">
+    <td class="when"><b>${escapeHtml(fmtDay(p.day))} ${tag}</b><span>${escapeHtml(p.time)}</span></td>
+    <td class="who"><b>${escapeHtml(b.name || "—")}</b><span>${escapeHtml(b.student_no || "")}</span></td>
+    <td data-label="Email">${escapeHtml(b.email || "")}</td>
+    <td class="right"><button class="danger" type="button" data-cancel="${escapeHtml(b.slot)}">Cancel</button></td>
+  </tr>`;
+}
+
+function renderBookings(){
+  const q = $("q").value.trim().toLowerCase();
+  const list = !q ? bookings : bookings.filter(b =>
+    [b.name, b.student_no, b.email, b.slot, fmtDay(b._p.day)].join(" ").toLowerCase().includes(q));
+
+  const groups = buildGroups(list);
+  const today = istanbulToday();
+  const thisMon = mondayOf(today);
+
+  $("cntBookings").textContent = bookings.length;
+  $("stToday").textContent = bookings.filter(b => b._p.day === today).length;
+  $("stWeek").textContent = bookings.filter(b => b._p.day >= thisMon && b._p.day < thisMon + 7*DAY).length;
+  $("stNext").textContent = bookings.filter(b => b._p.day >= thisMon + 7*DAY && b._p.day < thisMon + 14*DAY).length;
+
+  if(!list.length){
+    $("groups").innerHTML = `<div class="group"><div class="empty">${q ? "No bookings match your search." : "No bookings yet."}</div></div>`;
+    return;
+  }
+
+  // Preserve open/closed state across re-renders
+  const prev = {};
+  document.querySelectorAll("#groups details[data-key]").forEach(d => prev[d.dataset.key] = d.open);
+
+  $("groups").innerHTML = groups.map(g => {
+    if(!g.items.length && g.key !== "week" && g.key !== "next") return "";
+    const open = g.key in prev ? prev[g.key] : (q ? !!g.items.length : g.open);
+    const body = g.items.length
+      ? `<div style="overflow-x:auto"><table>
+           <thead><tr><th>When</th><th>Student</th><th>Email</th><th class="right"></th></tr></thead>
+           <tbody>${g.items.map(bookingRow).join("")}</tbody></table></div>`
+      : `<div class="empty">No bookings ${g.key === "week" ? "this week" : "next week"}.</div>`;
+    return `<details class="group ${g.current ? "current" : ""}" data-key="${g.key}" ${open ? "open" : ""}>
+      <summary>${escapeHtml(g.title)} <span class="pill">${g.items.length}</span> <span class="range">${escapeHtml(g.range)}</span></summary>
+      ${body}
+    </details>`;
+  }).join("");
+}
+
+async function cancelBooking(slot, btn){
+  const b = bookings.find(x => x.slot === slot);
+  const label = b ? `${b.name || b.student_no} — ${fmtDay(b._p.day)} ${b._p.time}` : slot;
+  if(!confirm(`Cancel this booking?\n\n${label}\n\nThe student will be emailed and blocked from booking next week.`)) return;
   btn.disabled = true;
   try{
-    const r = await fetch('/api/admin/cancel/' + encodeURIComponent(slot), {
-      method:'DELETE',
-      credentials:'include'
-    });
-    const text = await r.text();
-    let data = {};
-    try{ data = JSON.parse(text); } catch { data = { message:text }; }
-    if(!r.ok){
-      showMsg(data.error || data.message || ('HTTP ' + r.status));
-      btn.disabled = false;
-      return;
-    }
-    showMsg('Cancelled', true);
-    load();
-  }catch(err){
-    showMsg('Cancel failed: ' + (err?.message || String(err)));
+    const r = await fetch("/api/admin/cancel/" + encodeURIComponent(slot), { method:"DELETE", credentials:"include" });
+    const data = await r.json().catch(() => ({}));
+    if(!r.ok){ toast(data.error || ("HTTP " + r.status), true); btn.disabled = false; return; }
+    toast("Booking cancelled");
+    await refresh();
+  }catch(e){
+    toast("Cancel failed: " + (e.message || e), true);
     btn.disabled = false;
   }
 }
 
-async function loadBlocks() {
-    const tbody = document.getElementById("blocksTbody");
-    const msg = document.getElementById("blocksMsg");
-    msg.textContent = "";
-    tbody.innerHTML = `<tr><td class="py-3 text-gray-500" colspan="5">Loading…</td></tr>`;
+/* ---------- Blocks ---------- */
+async function loadBlocks(){
+  const r = await fetch("/api/admin/blocks", { credentials:"include", cache:"no-store" });
+  const data = await r.json().catch(() => ({}));
+  if(!r.ok || !data.ok) throw new Error(data.error || ("blocks HTTP " + r.status));
+  blocks = data.blocks || [];
+}
 
-    try {
-      const r = await fetch("/api/admin/blocks", { credentials: "include" });
-      const data = await r.json().catch(() => ({}));
+function weekLabel(key){
+  // "2026-W51" -> "Mon 14 Dec – Sun 20 Dec"
+  const m = /^(\d{4})-W(\d{2})$/.exec(key || "");
+  if(!m) return key || "";
+  const jan4 = Date.UTC(+m[1], 0, 4);
+  const mon = mondayOf(jan4) + (+m[2] - 1) * 7 * DAY;
+  return `${fmtShort(mon)} – ${fmtShort(mon + 6*DAY)}`;
+}
+const reasonLabel = { cancel_penalty:"Cancelled", missed_appointment:"Missed / admin-cancelled" };
 
-      if (!r.ok || !data.ok) {
-        tbody.innerHTML = `<tr><td class="py-3 text-red-600" colspan="5">Failed to load blocks</td></tr>`;
-        msg.textContent = data.error ? `Error: ${data.error}` : "";
-        return;
-      }
+function renderBlocks(){
+  const q = $("qb").value.trim().toLowerCase();
+  const thisKey = isoWeekKey(istanbulToday());
+  const list = blocks.filter(b => !q || [b.name, b.student_no, b.email].join(" ").toLowerCase().includes(q));
 
-      const blocks = data.blocks || [];
-      if (!blocks.length) {
-        tbody.innerHTML = `<tr><td class="py-3 text-gray-500" colspan="5">No blocked students 🎉</td></tr>`;
-        return;
-      }
+  $("cntBlocks").textContent = blocks.length;
+  $("stBlocks").textContent = blocks.filter(b => b.blocked_week_key >= thisKey).length;
 
-      tbody.innerHTML = blocks.map(b => `
-        <tr class="border-b last:border-0">
-          <td class="py-2 pr-4 font-semibold">${escapeHtml(String(b.student_no || ""))}</td>
-          <td class="py-2 pr-4">${escapeHtml(String(b.blocked_week_key || ""))}</td>
-          <td class="py-2 pr-4 text-gray-600">${escapeHtml(String(b.reason || ""))}</td>
-          <td class="py-2 pr-4 text-gray-600">${new Date(b.created_at).toLocaleString()}</td>
-          <td class="py-2">
-            <button
-              class="unblockBtn px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 transition"
-              data-id="${b.id}"
-              type="button"
-            >
-              Unblock
-            </button>
-          </td>
-        </tr>
-      `).join("");
-
-      // bind buttons
-      document.querySelectorAll(".unblockBtn").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const id = btn.getAttribute("data-id");
-          if (!id) return;
-          btn.disabled = true;
-          btn.textContent = "Removing…";
-
-          try {
-            const del = await fetch(`/api/admin/blocks/${encodeURIComponent(id)}`, {
-              method: "DELETE",
-              credentials: "include",
-            });
-            const delData = await del.json().catch(() => ({}));
-            if (!del.ok || !delData.ok) {
-              alert(`Failed to unblock: ${delData.error || "unknown_error"}`);
-            } else {
-              await loadBlocks();
-            }
-          } catch (e) {
-            alert("Failed to unblock (network error)");
-          } finally {
-            btn.disabled = false;
-            btn.textContent = "Unblock";
-          }
-        });
-      });
-
-    } catch (e) {
-      tbody.innerHTML = `<tr><td class="py-3 text-red-600" colspan="5">Failed to load blocks (network error)</td></tr>`;
-    }
+  if(!list.length){
+    $("blocksBody").innerHTML = `<tr><td colspan="5" class="empty">${q ? "No matches." : "No blocked students 🎉"}</td></tr>`;
+    return;
   }
+  $("blocksBody").innerHTML = list.map(b => {
+    const active = b.blocked_week_key >= thisKey;
+    return `<tr class="${active ? "" : "past"}">
+      <td class="who"><b>${escapeHtml(b.name || "Name unavailable")}</b><span>${escapeHtml(b.student_no)}${b.email ? " · " + escapeHtml(b.email) : ""}</span></td>
+      <td class="when"><b>${escapeHtml(weekLabel(b.blocked_week_key))}</b><span>${escapeHtml(b.blocked_week_key)}${b.blocked_week_key === thisKey ? " · this week" : ""}${active ? "" : " · expired"}</span></td>
+      <td><span class="tag ${escapeHtml(b.reason)}">${escapeHtml(reasonLabel[b.reason] || b.reason)}</span></td>
+      <td class="when"><span>${escapeHtml(new Date(b.created_at).toLocaleString("en-GB"))}</span></td>
+      <td class="right"><button class="danger" type="button" data-unblock="${b.id}">Unblock</button></td>
+    </tr>`;
+  }).join("");
+}
 
-  // Safe HTML escape for admin rendering
-  function escapeHtml(s) {
-    return String(s || "")
-      .replaceAll("&", "&amp;")
-      .replaceAll("<", "&lt;")
-      .replaceAll(">", "&gt;")
-      .replaceAll('"', "&quot;")
-      .replaceAll("'", "&#039;");
+async function unblock(id, btn){
+  const b = blocks.find(x => String(x.id) === String(id));
+  if(!confirm(`Unblock ${b ? (b.name || b.student_no) : "this student"}?`)) return;
+  btn.disabled = true;
+  try{
+    const r = await fetch("/api/admin/blocks/" + encodeURIComponent(id), { method:"DELETE", credentials:"include" });
+    const data = await r.json().catch(() => ({}));
+    if(!r.ok || !data.ok){ toast("Failed: " + (data.error || r.status), true); btn.disabled = false; return; }
+    toast("Student unblocked");
+    await refresh();
+  }catch{
+    toast("Network error", true);
+    btn.disabled = false;
   }
+}
 
-  document.getElementById("refreshBlocksBtn")?.addEventListener("click", loadBlocks);
+/* ---------- Wiring ---------- */
+async function refresh(){
+  $("status").textContent = "Loading…";
+  try{
+    await Promise.all([loadBookings(), loadBlocks()]);
+    renderBookings();
+    renderBlocks();
+    $("status").textContent = "Updated " + new Date().toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" });
+  }catch(e){
+    $("status").textContent = "Error loading data";
+    toast(e.message || String(e), true);
+  }
+}
 
-  // auto-load on page open
-  loadBlocks();
-logoutBtn.addEventListener('click', async ()=>{
-  try{ await fetch('/api/admin/logout', { method:'POST', credentials:'include' }); } catch {}
-  window.location.href = '/admin-login';
+function showTab(name){
+  const isB = name === "bookings";
+  $("paneBookings").hidden = !isB;
+  $("paneBlocks").hidden = isB;
+  $("tabBookings").setAttribute("aria-selected", isB);
+  $("tabBlocks").setAttribute("aria-selected", !isB);
+}
+
+$("tabBookings").addEventListener("click", () => showTab("bookings"));
+$("tabBlocks").addEventListener("click", () => showTab("blocks"));
+$("q").addEventListener("input", renderBookings);
+$("qb").addEventListener("input", renderBlocks);
+$("refreshBtn").addEventListener("click", refresh);
+$("logoutBtn").addEventListener("click", async () => {
+  try{ await fetch("/api/admin/logout", { method:"POST", credentials:"include" }); }catch{}
+  location.href = "/admin-login";
 });
-refreshBtn.addEventListener('click', load);
+$("groups").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-cancel]");
+  if(btn) cancelBooking(btn.dataset.cancel, btn);
+});
+$("blocksBody").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-unblock]");
+  if(btn) unblock(btn.dataset.unblock, btn);
+});
 
-function escapeHtml(s){
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
-function escapeAttr(s){
-  return escapeHtml(s).replace(/`/g,'&#96;');
-}
-
-load();
+(async () => {
+  if(!(await ensureAuth())) return;
+  await refresh();
+  setInterval(() => { if(document.visibilityState === "visible" && !document.activeElement?.matches("input")) refresh(); }, 60000);
+})();
 </script>
 </body>
 </html>
